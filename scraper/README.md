@@ -20,15 +20,33 @@
 └─────────────────────────────────────────────┘
 ```
 
+## 脚本一览
+
+| 脚本 | 用途 | 输入 → 输出 |
+|---|---|---|
+| `setup_env.sh` | 一键搭环境：venv + 依赖 + Playwright Chromium + 克隆 MediaCrawler 源码 | `requirements.txt` → `.venv/`、`mediactawler_src/` |
+| `login_helper.py` | 扫码/账密登录，自动保存 Cookie | `--platform xhs/dy` → `cookies/` |
+| `main.py` | **canonical 采集调度入口**：优先 MediaCrawler 引擎，缺失时降级内置轻量采集；支持 `--process-only` 只跑后处理 | `config.yaml` 关键词 → `output/xhs_raw_*.json` 等原始数据 |
+| `post_processor.py` | 清洗去重 / 规则分类（可选 AI 分类，默认关闭）/ 地理编码（高德，降级 Nominatim） | `output/` 原始 JSON → `output/processed_eggs_*.json`（地图标准格式） |
+| `run_crawler.sh` | MediaCrawler 一键启动，自动拉起带远程调试端口的 Chrome | 平台 + 关键词参数 → `output/` |
+| `config.yaml` | 关键词、采集频率、输出、AI 分类、地理编码配置 | — |
+| `xhs_scraper.py` | 早期独立小红书采集器（Playwright，`main.py` 未调用） | `config.py` 关键词 → `output/xhs_eggs_*.json` |
+| `douyin_scraper.py` | 早期独立抖音采集器（Playwright，`main.py` 未调用） | `config.py` 关键词 → `output/douyin_eggs_*.json` |
+| `config.py` / `models.py` | 早期独立采集器的配置与数据模型（配套上面两个脚本） | — |
+
+日常使用走 `setup_env.sh → login_helper.py → main.py → post_processor.py` 这条主线；`xhs_scraper.py`/`douyin_scraper.py` 为历史迭代版本，保留备查。
+
 ## 快速开始
 
 ### 1. 环境准备
 
 ```bash
-# Python 3.8+
-pip install -r requirements.txt
-playwright install chromium
+# Python 3.8+，一键搭建（推荐）
+bash setup_env.sh          # venv + 依赖 + Playwright Chromium + 克隆 MediaCrawler 源码
+source .venv/bin/activate
 ```
+
+手动方式：`pip install -r requirements.txt && playwright install chromium`（不含 MediaCrawler，`main.py` 会自动降级内置轻量采集器）。
 
 ### 2. 配置Cookie
 
@@ -55,6 +73,12 @@ python main.py --platform dy --keywords "城市寻宝,旅行惊喜"
 
 # 指定采集数量
 python main.py --platform xhs --max-notes 50
+
+# 只跑后处理（不采集）
+python main.py --process-only
+
+# 或用 MediaCrawler 一键启动（自动拉起带远程调试端口的 Chrome，扫码登录）
+bash run_crawler.sh xhs "课本接头计划,景点藏课本,人民币打卡"
 ```
 
 ### 4. 定时采集（可选）
@@ -72,19 +96,16 @@ crontab -e
 ```yaml
 search_keywords:
   xhs:
-    - "旅行彩蛋"
-    - "景点藏宝"
     - "课本接头计划"
-    - "城市寻宝"
-    - "旅途惊喜"
+    - "景点藏课本"
+    - "人民币打卡 景点"
+    - "漂流相机 旅行"
     - "藏在景区的书"
-    - "国家地理杂志 旅行"
   douyin:
-    - "旅行彩蛋"
-    - "景点隐藏惊喜"
-    - "城市寻宝"
     - "课本接头"
-    - "宝藏景点"
+    - "景点藏课本"
+    - "人民币打卡"
+    - "旅行彩蛋 藏书"
 ```
 
 ## 输出格式

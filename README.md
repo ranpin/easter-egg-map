@@ -1,6 +1,6 @@
-# 彩蛋地图 Easter Egg Map
+# easter-egg-map
 
-> 发现旅途中陌生人留下的温暖与惊喜——基于地理位置的旅行彩蛋 UGC 聚合平台：用户在旅行途中发现或放置的「彩蛋」（藏在景点的教科书、国家地理杂志、手写信件、盲盒等），在地图上标记、记录、分享，形成全球范围的「旅行彩蛋寻宝网络」。
+> 旅行彩蛋地图：把陌生人藏在景点的课本、杂志、手写信、盲盒等「彩蛋」标在地图上，聚合小红书/抖音的真实记录，形成全球范围的旅行寻宝网络。
 
 > 🎬 **在线预览**：<https://06v9evh0zg.ai-app.pub>（钉钉 AI 应用平台，访问可能需钉钉登录）
 
@@ -10,11 +10,66 @@
 - **彩蛋详情卡片**：点击标记弹出卡片，展示图片、标题、描述、来源
 - **搜索与筛选**：按城市、分类（书籍/杂志/手写信/盲盒/其他）筛选
 - **响应式设计**：适配移动端和桌面端
-- **预置示例数据**：覆盖成都、大理、西安、厦门、杭州等热门旅游城市
+- **预置种子数据**：v3/v4 各 100 条、覆盖国内外 82 城；v5 系列为真实内容增强版
+- **自动化数据采集**：按关键词采集小红书/抖音，经清洗、分类、地理编码后输出地图标准 JSON
+
+前端源码暂未开源；本仓包含产品需求文档（`PRD.md`）、地图种子数据（`data/`）与自动化数据采集系统（`scraper/`）。
+
+## 文档导航
+
+| 文档 | 内容 |
+|---|---|
+| [PRD.md](PRD.md) | 产品需求文档 v1.7：定位、功能、技术方案、盈利模式（§7）、里程碑，附采集与数据源落地附录 |
+| [scraper/README.md](scraper/README.md) | 采集系统：脚本一览、快速开始、输出格式与合规提醒 |
+
+## 目录结构
+
+```tree
+easter-egg-map/
+├── README.md
+├── LICENSE                     # MIT
+├── PRD.md                      # 产品需求文档（v1.7）
+├── data/                       # 地图种子数据
+│   ├── seed-eggs.json          # 初版（10 条）
+│   ├── seed-eggs-v2.json
+│   ├── seed-eggs-v3.json       # 100 条 / 82 城
+│   ├── seed-eggs-v4.json       # 100 条 / 82 城
+│   ├── seed-eggs-v5.json       # 20 条（彩蛋实录方向）
+│   ├── seed-eggs-v5-real.json  # 真实增强版
+│   └── fix_json.py             # 历史一次性脚本：修复 v3 JSON 拼接错误
+└── scraper/                    # 自动化数据采集系统（脚本一览见 scraper/README.md）
+    ├── README.md
+    ├── setup_env.sh            # 一键搭环境：venv + Playwright + 克隆 MediaCrawler
+    ├── login_helper.py         # 扫码登录助手，Cookie 存 cookies/
+    ├── main.py                 # 采集调度入口（canonical，读 config.yaml）
+    ├── post_processor.py       # 清洗 / 分类 / 地理编码 → processed_eggs_*.json
+    ├── run_crawler.sh          # MediaCrawler 一键启动（自动拉起调试 Chrome）
+    ├── config.yaml             # 关键词 / 频率 / 输出 / AI 分类 / 地理编码配置
+    ├── xhs_scraper.py          # 早期独立小红书采集器（main.py 未调用）
+    ├── douyin_scraper.py       # 早期独立抖音采集器（main.py 未调用）
+    ├── config.py               # 早期采集器配置（配套上面两个脚本）
+    ├── models.py               # 早期采集器数据模型
+    ├── requirements.txt
+    ├── mediactawler_src/       # MediaCrawler 源码（setup_env.sh 克隆）
+    ├── output/                 # 采集输出（运行时生成）
+    └── .venv/                  # 本地虚拟环境（setup_env.sh 生成）
+```
+
+## 进展与计划
+
+- [x] 产品需求文档 PRD v1.7（产品方向从景点介绍修正为彩蛋实录）
+- [x] 交互式地图 + 彩蛋展示 Web 应用（在线预览见顶部链接）
+- [x] 种子数据 v3/v4（各 100 条、82 城）+ v5 真实增强版
+- [x] 小红书/抖音自动化采集 + 清洗/分类/地理编码流水线
+- [x] 一键环境搭建（setup_env.sh）与 MediaCrawler 启动脚本（run_crawler.sh）
+- [ ] 用户发布彩蛋功能、微信登录接入
+- [ ] 评论互动、成就徽章、小程序版（Taro/uni-app）
+- [ ] 后端服务（Node.js + PostgreSQL + PostGIS，规划中）
+- [ ] 商业化：B 端商家后台、彩蛋道具电商、文旅品牌合作
 
 ## 快速开始（数据采集）
 
-`scraper/` 按关键词（`config.yaml`）采集小红书/抖音的旅行彩蛋内容（Playwright 自动化，另附 MediaCrawler 一键脚本），经清洗、分类、地理编码后输出地图标准格式的结构化 JSON。
+`scraper/` 按关键词（`config.yaml`）采集小红书/抖音的旅行彩蛋内容（MediaCrawler 引擎，缺失时降级内置 Playwright 采集器），经清洗、分类、地理编码后输出地图标准格式的结构化 JSON。
 
 ```bash
 cd scraper
@@ -33,28 +88,6 @@ bash run_crawler.sh xhs "课本接头计划,景点藏课本,人民币打卡"
 
 详细用法、输出格式与合规提醒见 [scraper/README.md](scraper/README.md)。
 
-## 仓库结构与文档导航
-
-```
-easter-egg-map/
-├── PRD.md                  # 产品需求文档（v1.7）
-├── data/                   # 地图种子示例数据
-│   ├── seed-eggs*.json     # 各版本种子数据（覆盖国内外 80+ 城市）
-│   └── fix_json.py         # JSON 修复脚本
-└── scraper/                # 自动化数据采集系统（详见 scraper/README.md）
-    ├── main.py             # 采集调度入口（--platform all/xhs/dy）
-    ├── xhs_scraper.py      # 小红书采集器（Playwright）
-    ├── douyin_scraper.py   # 抖音采集器（Playwright）
-    ├── post_processor.py   # 数据清洗 / 分类 / 地理编码
-    ├── login_helper.py     # Cookie 登录助手（扫码登录）
-    ├── config.yaml         # 关键词与采集配置
-    ├── setup_env.sh        # 一键环境搭建（venv + Playwright + 克隆 MediaCrawler）
-    ├── run_crawler.sh      # 一键启动采集（自动拉起 Chrome 远程调试）
-    └── requirements.txt
-```
-
-> 前端源码暂未开源；仓库当前包含产品需求文档（`PRD.md`）、地图种子数据（`data/`）与自动化数据采集系统（`scraper/`）。
-
 ## 技术栈
 
 | 层级 | 技术 |
@@ -66,34 +99,6 @@ easter-egg-map/
 | 数据处理 | 规则分类 + 可选 AI 分类（DashScope/OpenAI，默认关闭）；高德地理编码（降级 Nominatim） |
 | 后端（规划中） | Node.js + PostgreSQL + PostGIS |
 | 部署 | 前端部署在钉钉 AI 应用平台（ai-app.pub）；后端 Railway 规划中 |
-
-## 开发计划
-
-### Phase 1 — MVP（当前）
-- [x] 产品需求文档（PRD）
-- [x] 交互式地图 + 彩蛋展示 Web 应用
-- [ ] 用户发布彩蛋功能
-- [ ] 微信登录接入
-
-### Phase 2 — 社区化
-- [ ] 评论与互动系统
-- [ ] 成就系统与徽章
-- [ ] 小程序版本（Taro/uni-app）
-
-### Phase 3 — 商业化
-- [ ] B 端商家后台
-- [ ] 彩蛋道具电商
-- [ ] 文旅品牌合作接口
-
-## 盈利模式
-
-| 模式 | 说明 |
-|------|------|
-| 文旅品牌合作 | 景区/文旅局付费放置官方彩蛋活动 |
-| 商家入驻 | 咖啡馆、书店、民宿作为彩蛋点付费标注 |
-| 彩蛋道具电商 | 售卖定制彩蛋道具（迷你书、明信片、盲盒） |
-| 会员订阅 | 隐藏彩蛋、独家路线推荐 |
-| 数据服务 | 游客兴趣热力图、互动数据报告 |
 
 ## 许可与致谢
 
