@@ -1,0 +1,21 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# Node
+node_modules/
+
+# OS / editor
+.DS_Store
+*.swp
+
+# local outputs / secrets
+*.log
+.env
+# browser debug profile
+.chrome_debug_profile/
